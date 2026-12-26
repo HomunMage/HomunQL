@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from lattice_ql import compile
-from lattice_ql.error import LatticeQLError
+from homun_ql import compile
+from homun_ql.error import HomunQLError
 
 _SCHEMA = {
     "Items": {
@@ -78,5 +78,5 @@ def test_text_still_sorts_as_text():
     ],
 )
 def test_comparisons_that_could_only_match_nothing_are_refused(condition):
-    with pytest.raises(LatticeQLError):
+    with pytest.raises(HomunQLError):
         _where(condition)

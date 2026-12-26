@@ -1,6 +1,6 @@
-# LatticeQL
+# HomunQL
 
-> LatticeQL is the query language for LatticeCast dashboards. Syntax is inspired by Homun-Lang (pipe, lambda, immutable bind), but LatticeQL is its own language: it compiles to PostgreSQL JSONB SQL, has its own primitives (`table`, `lookup`, `join`, `bucket`, `with_column`, `with_window`, `aggregate`, ...), and is tuned for hitting GIN indexes by default.
+> HomunQL is the query language for HomunCast dashboards. Syntax is inspired by Homun-Lang (pipe, lambda, immutable bind), but HomunQL is its own language: it compiles to PostgreSQL JSONB SQL, has its own primitives (`table`, `lookup`, `join`, `bucket`, `with_column`, `with_window`, `aggregate`, ...), and is tuned for hitting GIN indexes by default.
 >
 > One file = one panel. Pipe stages read top-to-bottom like a recipe.
 
@@ -17,7 +17,7 @@ pip install -e ".[dev]"
 **Python API:**
 
 ```python
-from lattice_ql import compile
+from homun_ql import compile
 
 schema = {
     "Tasks": {
@@ -52,7 +52,7 @@ See `CHANGELOG.md` for what is implemented in v0.1 and what is deferred.
 
 ## 0. Why this exists
 
-LatticeCast core is Airtable-like JSONB engine (Postgres GIN index on jsonb) as core, and extend to project management system by just adding timeline view, kanban view, table view.
+HomunCast core is Airtable-like JSONB engine (Postgres GIN index on jsonb) as core, and extend to project management system by just adding timeline view, kanban view, table view.
 
 Further, by just add dashboard view, it become CRM system. However, the layout is able to define any query from tables in workspace and edit layout. You can build dashboards (bar / pie / gauge / stat / line) on top of it.
 
@@ -64,12 +64,12 @@ Further, by just add dashboard view, it become CRM system. However, the layout i
 
 ### 1.1 Table addressing — by name, never by UUID
 
-LatticeCast stores all rows in a single `rows` table, where `table_id` is the
-BIGINT identity. LatticeQL schema and source use only table names. The backend
+HomunCast stores all rows in a single `rows` table, where `table_id` is the
+BIGINT identity. HomunQL schema and source use only table names. The backend
 injects the authorised workspace into the compiled query, which resolves the
 name through `UNIQUE(workspace_id, table_name)` before querying rows.
 
-```latticeql
+```homunql
 table("Tasks")
 ```
 
@@ -95,7 +95,7 @@ reads is fixed by its own text and cannot be retargeted by the caller.
 
 ### 1.1b Several tables in one query
 
-```latticeql
+```homunql
 table()                                       // every table of the workspace
 table((t)->{"status" in t.columns})           // the tables the condition accepts
 table((t)->{t.name in @["Tasks","Bugs"]})
@@ -117,13 +117,13 @@ the branch.
 
 ### 1.2 Column references — by name in source, by id in row_data
 
-Inside a row, columns are stored as JSONB keyed by `column_id` (UUID, stable across renames). LatticeQL source uses human names (`r.status`); the compiler resolves to `row_data->>'<status_col_id>'` at compile time by reading `tables.columns`.
+Inside a row, columns are stored as JSONB keyed by `column_id` (UUID, stable across renames). HomunQL source uses human names (`r.status`); the compiler resolves to `row_data->>'<status_col_id>'` at compile time by reading `tables.columns`.
 
 For doc readability, examples below write `row_data->>'<status>'` to mean "the JSONB key for the column named `status`".
 
 ### 1.3 Workspace context
 
-Every LatticeQL query runs in a backend-provided workspace. A table name must
+Every HomunQL query runs in a backend-provided workspace. A table name must
 exist in the schema, then the generated lookup resolves its numeric ID only in
 that workspace; RLS authorises the resulting table access.
 
@@ -134,23 +134,23 @@ name.
 
 Free `$param` references are the other kind of host input: the compiler numbers
 them `$1`, `$2`, ... in first-use order and the caller binds them positionally.
-LatticeCast's backend does not bind positional parameters yet, so such a query
+HomunCast's backend does not bind positional parameters yet, so such a query
 is rejected with a 400 instead of reaching PostgreSQL with placeholders nobody
-filled (`src/config/lattice_ql.py`).
+filled (`src/config/homun_ql.py`).
 
 ### 1.4 Time is UTC — always
 
-**All timestamps in LatticeCast are stored, compared, bucketed, and returned as UTC.**
+**All timestamps in HomunCast are stored, compared, bucketed, and returned as UTC.**
 
 - Column type `date` is backed by `timestamptz` and **always normalized to UTC** on write.
-- All literal date strings in LatticeQL (`"2026-06-01"`, `"2026-06-01T00:00:00Z"`) are interpreted as **UTC**.
+- All literal date strings in HomunQL (`"2026-06-01"`, `"2026-06-01T00:00:00Z"`) are interpreted as **UTC**.
 - `bucket("day"|"week"|"month"|...)` runs `date_trunc(unit, x AT TIME ZONE 'UTC')` — boundaries are UTC midnights, UTC weeks (Mon 00:00 UTC), UTC months.
 - Comparison literals (`r.due_date < "2026-06-01"`) compile to `timestamptz < '2026-06-01T00:00:00Z'`.
 - The frontend handles all user-timezone formatting; the wire format is always UTC ISO-8601.
 
-This eliminates an entire class of bug (DST, ambiguous local-time boundaries) at the cost of one rule: **never write a local-timezone literal in LatticeQL.** If a panel really needs "rows in Asia/Taipei calendar day", the frontend converts the user's local boundary to a UTC instant and passes it as a parameter (§23).
+This eliminates an entire class of bug (DST, ambiguous local-time boundaries) at the cost of one rule: **never write a local-timezone literal in HomunQL.** If a panel really needs "rows in Asia/Taipei calendar day", the frontend converts the user's local boundary to a UTC instant and passes it as a parameter (§23).
 
-→ **Throughout this doc, every date example is UTC.** No `at_timezone` primitive exists; LatticeQL has no concept of local time.
+→ **Throughout this doc, every date example is UTC.** No `at_timezone` primitive exists; HomunQL has no concept of local time.
 
 ---
 
@@ -158,7 +158,7 @@ This eliminates an entire class of bug (DST, ambiguous local-time boundaries) at
 
 Goal: **count rows in `Tasks`.**
 
-```latticeql
+```homunql
 table("Tasks") | aggregate(count())
 ```
 
@@ -194,7 +194,7 @@ Two ideas to remember:
 
 Goal: **count rows where status is "todo".**
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status == "todo" })
   | aggregate(count())
@@ -228,7 +228,7 @@ Three ideas:
 
 Goal: **count tasks per priority** (pie chart / bar chart).
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status != "merged" })
   | group_by((r) -> { r.priority })
@@ -271,7 +271,7 @@ Each `| group_by` adds a `dim_N`. Stacked bars use two `group_by` stages.
 
 For panels that read `dim_0`/`dim_1` by position, the default works. For complex dashboards prefer named dims:
 
-```latticeql
+```homunql
 | group_by(@{ "team": (r) -> { r.team }, "month": (r) -> { r.created_at | bucket("month") } })
 ```
 
@@ -283,7 +283,7 @@ Output rows then have keys `team`, `month` instead of `dim_0`, `dim_1`. Mixing p
 
 Goal: **per priority, get count, average estimate, total estimate, median, p95.**
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.type == "task" })
   | group_by((r) -> { r.priority })
@@ -327,7 +327,7 @@ GROUP BY dim_0;
 
 ### Available aggregates
 
-| LatticeQL | SQL | Notes |
+| HomunQL | SQL | Notes |
 |---|---|---|
 | `count()` | `COUNT(*)` | |
 | `count_distinct(r.x)` | `COUNT(DISTINCT row_data->>'<x>')` | |
@@ -343,7 +343,7 @@ GROUP BY dim_0;
 
 Filter at the measure level instead of a separate `filter` stage. Critical for CRM ("won pipeline value") where one query mixes won / lost / open measures:
 
-```latticeql
+```homunql
 table("Deals")
   | group_by((r) -> { r.owner })
   | aggregate(@{
@@ -379,7 +379,7 @@ The compiler uses `FILTER (WHERE ...)` so the predicate still hits the GIN index
 
 Goal: **top 10 busiest assignees by total workload.**
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status in @["todo", "in_progress", "testing"] })
   | group_by((r) -> { r.assignee })
@@ -408,7 +408,7 @@ LIMIT 10;
 
 For table views and "page N" navigation:
 
-```latticeql
+```homunql
 | sort_asc("created_at")
 | limit(20)
 | offset(40)        // page 3 (0-indexed) of 20
@@ -425,7 +425,7 @@ For deep pagination (>10k rows) prefer keyset pagination — pass `r.row_id > $c
 
 ## 7. One query, many charts
 
-LatticeQL produces **data**, not chart types. All charts consume the same shape:
+HomunQL produces **data**, not chart types. All charts consume the same shape:
 
 ```
 [ { dim_0, dim_1, ..., measure_1, measure_2, ... } ]
@@ -443,7 +443,7 @@ LatticeQL produces **data**, not chart types. All charts consume the same shape:
 | `heatmap` | 2 | 1 | Two `group_by` (often dim_0=hour, dim_1=day) |
 | `table` | N | M | Anything |
 
-→ The same LatticeQL feeds different chart types. Chart type lives in panel config.
+→ The same HomunQL feeds different chart types. Chart type lives in panel config.
 
 ---
 
@@ -451,7 +451,7 @@ LatticeQL produces **data**, not chart types. All charts consume the same shape:
 
 Goal: **assignees with more than 10 unmerged tickets.**
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status != "merged" })   // before aggregate
   | group_by((r) -> { r.assignee })
@@ -483,7 +483,7 @@ LIMIT 5;
 
 Goal: **monthly ticket creation count** (line chart / burn-up).
 
-```latticeql
+```homunql
 table("Tasks")
   | group_by((r) -> { r.created_at | bucket("month") })
   | aggregate(count())
@@ -511,7 +511,7 @@ ORDER BY dim_0 ASC;
 
 ### 10.1 `in` over select column → OR-of-`@>`
 
-```latticeql
+```homunql
 filter((r) -> { r.status in @["todo", "in_progress"] })
 ```
 
@@ -524,7 +524,7 @@ PG combines these with **Bitmap Index Scan + BitmapOr**, so each branch still us
 
 ### 10.2 `in` over tags array → array containment
 
-```latticeql
+```homunql
 filter((r) -> { "urgent" in r.tags })
 ```
 
@@ -536,7 +536,7 @@ JSONB array containment uses GIN.
 
 ### 10.3 Multi-tag (all required)
 
-```latticeql
+```homunql
 filter((r) -> { "urgent" in r.tags and "frontend" in r.tags })
 ```
 
@@ -557,7 +557,7 @@ read the cell as a number, not as text.
 
 ### 10.4 Range filters (numbers and UTC dates)
 
-```latticeql
+```homunql
 filter((r) -> { r.estimate > 5 and r.due_date < "2026-06-01" })
 ```
 
@@ -566,11 +566,11 @@ AND (row_data->>'<estimate>')::numeric > 5
 AND (row_data->>'<due_date>')::timestamptz < '2026-06-01T00:00:00Z'::timestamptz
 ```
 
-Both sides of a date comparison are UTC (§1.4). The string `"2026-06-01"` expands to `'2026-06-01T00:00:00Z'`. These hit B-tree expression indexes (auto-built by LatticeCast on number / date columns).
+Both sides of a date comparison are UTC (§1.4). The string `"2026-06-01"` expands to `'2026-06-01T00:00:00Z'`. These hit B-tree expression indexes (auto-built by HomunCast on number / date columns).
 
 ### 10.5 Not-null
 
-```latticeql
+```homunql
 filter((r) -> { r.assignee != none })
 ```
 
@@ -588,7 +588,7 @@ Inside any lambda (`filter`, `with_column`, `aggregate`, `group_by`), you can co
 
 ### 11.1 Arithmetic
 
-```latticeql
+```homunql
 with_column("weighted", (r) -> { r.amount * r.probability / 100 })
 with_column("net",      (r) -> { r.revenue - r.cost })
 ```
@@ -597,7 +597,7 @@ Operators: `+ - * / %`. All operands cast to `numeric` automatically when the co
 
 ### 11.2 String operations
 
-| LatticeQL | SQL | Notes |
+| HomunQL | SQL | Notes |
 |---|---|---|
 | `r.x \| contains("foo")` | `position('foo' in (row_data->>'<x>')) > 0` | case-sensitive substring |
 | `r.x \| icontains("foo")` | `(row_data->>'<x>') ILIKE '%foo%'` | case-insensitive |
@@ -613,7 +613,7 @@ For full-text search across many text columns prefer the dedicated `text_search(
 
 `"User: ${r.name}"` is **rejected at compile time** — it's a SQL injection vector. Use a virtual column with concat:
 
-```latticeql
+```homunql
 with_column("label", (r) -> { r.first_name | concat(" ", r.last_name) })
 ```
 
@@ -623,7 +623,7 @@ with_column("label", (r) -> { r.first_name | concat(" ", r.last_name) })
 
 Consecutive `==` joined by `and` **collapse into a single `@>` containment check**:
 
-```latticeql
+```homunql
 filter((r) -> {
   r.status   == "in_progress" and
   r.priority == "high" and
@@ -663,7 +663,7 @@ AND row_data @> '{
 
 Goal: **score each issue by priority, then average per team.**
 
-```latticeql
+```homunql
 table("Issues")
   | with_column("urgency", (r) -> {
       match r.priority {
@@ -698,7 +698,7 @@ GROUP BY dim_0;
 
 Guard form:
 
-```latticeql
+```homunql
 with_column("size", (r) -> {
   match r.estimate {
     _ if r.estimate > 10 -> "Epic"
@@ -724,7 +724,7 @@ For running totals, ranks, period-over-period comparisons. Window functions run 
 
 ### 14.1 Running total / cumulative
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status in @["done", "merged"] })
   | group_by((r) -> { r.completed_at | bucket("day") })
@@ -753,7 +753,7 @@ ORDER BY dim_0 ASC;
 
 ### 14.2 Rank within group
 
-```latticeql
+```homunql
 table("Deals")
   | group_by(@{ "team": (r) -> { r.team }, "owner": (r) -> { r.owner } })
   | aggregate(@{ "revenue": sum(r.amount) })
@@ -772,7 +772,7 @@ WHERE rank_in_team <= 3
 
 ### 14.3 Period-over-period (LAG / LEAD)
 
-```latticeql
+```homunql
 | with_window("prev_month", (w) -> { lag(w.measure) order_by w.dim_0 })
 | with_column("growth", (g) -> {
     match g.prev_month {
@@ -784,7 +784,7 @@ WHERE rank_in_team <= 3
 
 ### 14.4 Percent of total
 
-```latticeql
+```homunql
 | with_window("pct_of_total", (w) -> {
     w.measure / sum(w.measure) over_all
   })
@@ -794,7 +794,7 @@ WHERE rank_in_team <= 3
 
 ### Window function vocabulary
 
-| LatticeQL | SQL |
+| HomunQL | SQL |
 |---|---|
 | `sum(w.x) order_by w.y` | `SUM(x) OVER (ORDER BY y)` |
 | `sum(w.x) partition_by w.p order_by w.y` | `SUM(x) OVER (PARTITION BY p ORDER BY y)` |
@@ -812,7 +812,7 @@ WHERE rank_in_team <= 3
 
 Tags / multi-select / array columns need explicit explosion to count individual elements:
 
-```latticeql
+```homunql
 table("Tasks")
   | unnest(r.tags, as: "tag")
   | group_by((r) -> { r.tag })
@@ -839,7 +839,7 @@ For "filter rows that have any tag in [...]" use array containment (§10.2) — 
 
 For deduplicating row-list output (table panels):
 
-```latticeql
+```homunql
 table("Activities")
   | distinct((r) -> { r.contact_id })   // one row per contact
   | sort_desc("created_at")
@@ -862,7 +862,7 @@ LIMIT 50;
 
 Multiple panels in one dashboard often share a base filter. Bind it once with `:=`:
 
-```latticeql
+```homunql
 open := table("Tasks")
   | filter((r) -> { not (r.status in @["merged", "done"]) })
 
@@ -895,7 +895,7 @@ Real dashboards cross tables. PM hierarchies have a `parent` column. CRM Deals r
 
 For "show each row + a field denormalized from a referenced row":
 
-```latticeql
+```homunql
 table("Deals")
   | with_column("owner_name", (r) -> {
       lookup(table("Contacts"), r.owner_id).full_name
@@ -925,7 +925,7 @@ Key points:
 
 ### 18.2 Self-reference (PM hierarchy, single level)
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.type == "task" })
   | with_column("epic_title", (r) -> { lookup(table("Tasks"), r.parent).title })
@@ -940,7 +940,7 @@ Same table joined to itself by `row_id` reference.
 
 For arbitrary-depth trees (org chart, WBS, multi-level epic→story→task) within a configurable depth cap:
 
-```latticeql
+```homunql
 table("Tasks")
   | with_column("ancestors", (r) -> {
       lookup_recursive(table("Tasks"),
@@ -980,7 +980,7 @@ SELECT ... FROM ancestry WHERE depth = 5 OR ... ;
 
 When you need INNER/LEFT/FULL semantics or a join condition richer than row_id lookup:
 
-```latticeql
+```homunql
 deals    := table("Deals")
 contacts := table("Contacts")
 
@@ -1019,7 +1019,7 @@ GROUP BY dim_0;
 
 For "rows that **have** at least one matching row in another table" without joining the other table's columns:
 
-```latticeql
+```homunql
 table("Contacts")
   | filter((c) -> {
       has(table("Deals"), where: (d) -> { d.owner_id == c.row_id and d.status == "won" })
@@ -1065,7 +1065,7 @@ WHERE c.table_id = (...)
 
 For combining same-shape pipelines (CRM segmentation, audit diffs):
 
-```latticeql
+```homunql
 won_this_q  := table("Deals") | filter((r) -> { r.status == "won" and r.closed_at >= "2026-04-01" })
 won_last_q  := table("Deals") | filter((r) -> { r.status == "won" and r.closed_at >= "2026-01-01" and r.closed_at < "2026-04-01" })
 
@@ -1086,7 +1086,7 @@ won_this_q
 
 Grafana-style global filters (time range, user, region) bind at panel-render time:
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> {
       r.created_at >= $start_date and
@@ -1124,7 +1124,7 @@ Result: same compiled SQL, different bound values per render — PG plan cache h
 
 For list / table panels without aggregation:
 
-```latticeql
+```homunql
 table("Tasks")
   | filter((r) -> { r.status == "blocked" })
   | sort_asc("created_at")
@@ -1170,7 +1170,7 @@ Compiler also blocks:
 
 ### Filter clauses
 
-| LatticeQL | SQL | Index |
+| HomunQL | SQL | Index |
 |---|---|---|
 | `r.x == V` (alone) | `row_data @> '{"<x>":V}'` | GIN ✅ |
 | `r.x == V1 and r.y == V2 ...` | Single `@>` with multiple keys | GIN ✅ (flattening) |
@@ -1186,7 +1186,7 @@ Compiler also blocks:
 
 ### Pipeline stages
 
-| LatticeQL | SQL |
+| HomunQL | SQL |
 |---|---|
 | `table("X")` | `FROM rows WHERE table_id = (workspace + table-name lookup)` |
 | `\| filter(...)` (before agg) | `WHERE ...` |
@@ -1212,7 +1212,7 @@ Compiler also blocks:
 
 ### Built-ins
 
-| LatticeQL | SQL |
+| HomunQL | SQL |
 |---|---|
 | `r.x \| bucket(unit)` | `date_trunc(unit, x AT TIME ZONE 'UTC')` |
 | `match v { p1 -> e1; ... _ -> ed }` | `CASE v WHEN p1 THEN e1 ... ELSE ed END` |
@@ -1224,7 +1224,7 @@ Compiler also blocks:
 
 ## 24. Out of scope
 
-LatticeQL is read-only and dashboard-focused. The following are **rejected at compile time**:
+HomunQL is read-only and dashboard-focused. The following are **rejected at compile time**:
 
 | Excluded | Reason |
 |---|---|
@@ -1234,7 +1234,7 @@ LatticeQL is read-only and dashboard-focused. The following are **rejected at co
 | Side effects (`print`) | SELECT has no side-effect channel |
 | String interpolation `${...}` | SQL injection vector — use `concat()` (§11.3) |
 | Arbitrary PG function calls | Whitelist only: bucket, aggregates, lookup, join, match, window, unnest, set ops, string ops |
-| Writes (INSERT / UPDATE / DELETE) | LatticeQL is read-only |
+| Writes (INSERT / UPDATE / DELETE) | HomunQL is read-only |
 | Cross-workspace queries | Compiler rejects |
 | Joins beyond depth cap | Default 3, configurable |
 | Local-timezone literals or `at_timezone(...)` | All time is UTC (§1.4) |
@@ -1243,7 +1243,7 @@ LatticeQL is read-only and dashboard-focused. The following are **rejected at co
 
 ## 25. Full example — Sprint Health dashboard
 
-```latticeql
+```homunql
 // === shared base ===
 sprint_open := table("Tasks")
   | filter((r) -> {
@@ -1390,7 +1390,7 @@ Reading top-to-bottom: **which table → join? → filter → group → measure 
 | `url` | `@> {x:V}` | — | — | seq scan | `?` |
 | `doc` | (not queryable — content lives in MinIO) | — | — | — | — |
 
-**Storage kinds and deprecated kinds.** The storage kinds are `text`, `int`, `double`, `strings` (an array of strings) and `doc`. Every other kind is only a way to read one of those and is deprecated: `select` and `url` in favour of `text`; `number` in favour of `double`; `date` and `datetime` in favour of `int`; `tags` and `bool` in favour of `strings` (`lattice_ql.schema.DEPRECATED_KINDS`, `deprecated_replacement()`). They compile exactly as before. How a column is read (a date, a link, a checkbox, a select) is the client's business, not the schema's: `bucket()` accepts any `int` column and treats it as epoch milliseconds because the query says so.
+**Storage kinds and deprecated kinds.** The storage kinds are `text`, `int`, `double`, `strings` (an array of strings) and `doc`. Every other kind is only a way to read one of those and is deprecated: `select` and `url` in favour of `text`; `number` in favour of `double`; `date` and `datetime` in favour of `int`; `tags` and `bool` in favour of `strings` (`homun_ql.schema.DEPRECATED_KINDS`, `deprecated_replacement()`). They compile exactly as before. How a column is read (a date, a link, a checkbox, a select) is the client's business, not the schema's: `bucket()` accepts any `int` column and treats it as epoch milliseconds because the query says so.
 
 **Rule:** when the value is a JSON literal (string / number / bool / null), prefer `@>` containment to hit the GIN index. Only fall back to `->>` + cast when range comparison or arithmetic is required.
 
@@ -1398,7 +1398,7 @@ Reading top-to-bottom: **which table → join? → filter → group → measure 
 
 ## 28. One-page cheat sheet
 
-```latticeql
+```homunql
 // Full pipeline anatomy
 [base :=]                                              // optional named base
   table("Tasks")                                       // 1. source
@@ -1420,7 +1420,7 @@ Reading top-to-bottom: **which table → join? → filter → group → measure 
   | limit(10) | offset(0)                              // 9. paginate
 ```
 
-**Five rules for fast LatticeQL:**
+**Five rules for fast HomunQL:**
 
 1. **Filter with flat `==`-and-`and` chains** → compiler flattens to a single `@>`, GIN handles it in one shot.
 2. **`filter` position decides WHERE vs HAVING** → before `aggregate` is row-level; after is group-level.
@@ -1432,12 +1432,12 @@ Master these and your dashboards stay fast, readable, and easy to evolve.
 
 ---
 
-## 29. Compiler usage — `lattice-ql`
+## 29. Compiler usage — `homun-ql`
 
-`lattice-ql` reads a `.lql` panel source and emits parameterized PostgreSQL.
+`homun-ql` reads a `.lql` panel source and emits parameterized PostgreSQL.
 
 ```bash
-lattice-ql panel.lql --schema schema.json -o panel.sql --emit-params
+homun-ql panel.lql --schema schema.json -o panel.sql --emit-params
 ```
 
 | Flag | Meaning |

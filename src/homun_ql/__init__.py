@@ -16,10 +16,10 @@ __all__ = ["compile", "CompiledQuery", "Schema", "load_schema"]
 
 
 def compile(lql: str, schema: Union[dict, str, Path, Schema]) -> CompiledQuery:
-    """Compile a LatticeQL query string to PostgreSQL SQL.
+    """Compile a HomunQL query string to PostgreSQL SQL.
 
     Args:
-        lql: LatticeQL source text.
+        lql: HomunQL source text.
         schema: Schema as a dict, JSON string, or Schema object.
 
     Returns:

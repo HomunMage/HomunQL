@@ -1,19 +1,19 @@
-# LatticeQL v{{ __VERSION__ }} — User Guide for Writing .lql Code
+# HomunQL v{{ __VERSION__ }} — User Guide for Writing .lql Code
 
-You are writing .lql code for a LatticeCast dashboard panel.
+You are writing .lql code for a HomunCast dashboard panel.
 Think of .lql as "pipe-style query DSL that compiles to parameterized PostgreSQL JSONB SQL."
 
 ## Quick Start
 
 ```bash
-lattice-ql panel.lql --schema schema.json -o panel.sql --emit-params
+homun-ql panel.lql --schema schema.json -o panel.sql --emit-params
 ```
 
 One file = one panel. Pipe stages read top-to-bottom.
 
 ## Anatomy
 
-```latticeql
+```homunql
 table("Tasks")                              // 1. source — by name, never UUID
   | filter((r) -> { r.status == "todo" })   // 2. WHERE — flat ==/and chains hit GIN
   | group_by((r) -> { r.priority })          // 3. GROUP BY — positional dim_N or named
@@ -22,7 +22,7 @@ table("Tasks")                              // 1. source — by name, never UUID
   | limit(10)                                // 6. LIMIT
 ```
 
-## Five rules for fast LatticeQL
+## Five rules for fast HomunQL
 
 1. **Filter with flat `==`-and-`and` chains** → compiler flattens to a single `@>`, GIN handles all keys in one shot.
 2. **`filter` position decides WHERE vs HAVING** → before `aggregate` is row-level (`r`); after is group-level (`g.measure`).

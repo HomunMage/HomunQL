@@ -1,8 +1,13 @@
 # Changelog
 
-All notable changes to LatticeQL (Python) are documented here.
+All notable changes to HomunQL (Python) are documented here.
 
 ---
+
+### v0.7.1 — 2026-12-26 — renamed to HomunQL
+
+- **Breaking:** the project, repository and Python package are renamed: `LatticeQL` → `HomunQL`,
+  `lattice-ql` → `homun-ql`, import `lattice_ql` → `homun_ql`. The language and behavior are unchanged.
 
 ### v0.7.0 — 2026-11-29 — several tables in one query, whole rows
 

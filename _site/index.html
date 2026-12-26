@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>LatticeQL Playground</title>
+  <title>HomunQL Playground</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -25,14 +25,14 @@
 
 <!-- Header -->
 <header class="bg-panel border-bdr flex shrink-0 items-center gap-4 border-b px-5 py-3">
-  <h1 class="text-lg font-semibold">LatticeQL Playground</h1>
+  <h1 class="text-lg font-semibold">HomunQL Playground</h1>
   <span id="status" class="text-xs text-[#8b949e] italic">Loading WASM...</span>
   <a class="hover:text-hi ml-auto flex items-center gap-1.5 text-[13px] text-[#8b949e] no-underline transition-colors"
-     href="https://github.com/LatticeCast/LatticeQL" target="_blank" rel="noopener">
+     href="https://github.com/HomunMage/HomunQL" target="_blank" rel="noopener">
     <svg height="16" width="16" viewBox="0 0 16 16" fill="currentColor">
       <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/>
     </svg>
-    https://github.com/LatticeCast/LatticeQL
+    https://github.com/HomunMage/HomunQL
   </a>
   <select id="examples" class="bg-ctrl border-bdr rounded-md border px-3 py-1 text-[13px] text-[#c9d1d9]"></select>
   <button id="run-btn" onclick="compile()"
@@ -46,7 +46,7 @@
   <div class="flex min-h-0 flex-1 overflow-hidden">
     <div class="flex h-full min-w-0 flex-col overflow-hidden" id="left" style="flex:1 1 50%">
       <div class="bg-panel border-bdr flex h-9 shrink-0 items-center border-b px-4 text-[13px] font-semibold text-[#8b949e]">
-        LatticeQL Source (.lql)
+        HomunQL Source (.lql)
       </div>
       <textarea id="input" spellcheck="false"
         class="bg-bg min-h-0 flex-1 resize-none overflow-auto border-none p-4 font-mono text-sm leading-normal text-[#c9d1d9]"
@@ -137,13 +137,13 @@ window.toggleLog = () => {
 async function load() {
   try {
     const [wasmResp, verResp] = await Promise.all([
-      fetch('lattice-ql.wasm'),
+      fetch('homun-ql.wasm'),
       fetch('version.txt').catch(() => null)
     ]);
-    if (!wasmResp.ok) throw new Error('lattice-ql.wasm not found');
+    if (!wasmResp.ok) throw new Error('homun-ql.wasm not found');
     wasmBytes = await wasmResp.arrayBuffer();
     const ver = (verResp && verResp.ok) ? (await verResp.text()).trim() : '';
-    status.textContent = ver ? `lattice-ql ${ver}` : 'Ready';
+    status.textContent = ver ? `homun-ql ${ver}` : 'Ready';
     status.style.fontStyle = 'normal';
   } catch(e) {
     console.error('WASM load failed:', e);
@@ -166,8 +166,8 @@ function compileLql(src) {
   const stderrBuf = [];
   let inst = null;
 
-  // CLI args: argv[0] = "lattice-ql", then "--schema-json", "<json>"
-  const argv = ['lattice-ql', '--schema-json', SCHEMA_JSON];
+  // CLI args: argv[0] = "homun-ql", then "--schema-json", "<json>"
+  const argv = ['homun-ql', '--schema-json', SCHEMA_JSON];
   const argvBytes = argv.map(a => encoder.encode(a + '\0'));
   const argvBufSize = argvBytes.reduce((s, b) => s + b.length, 0);
 
@@ -302,12 +302,12 @@ async function compile() {
   const lqlSrc = input.value;
 
   try {
-    log('Compiling LatticeQL → SQL via WASM...');
+    log('Compiling HomunQL → SQL via WASM...');
     const result = compileLql(lqlSrc);
 
     if (result === null) {
       log('ERROR: WASM compiler not loaded');
-      output.textContent = 'Compiler WASM not loaded. Build with:\n  docker buildx build -f Dockerfile.wasm --output type=local,dest=./wasm-out .\n  cp wasm-out/lattice-ql.wasm _site/';
+      output.textContent = 'Compiler WASM not loaded. Build with:\n  docker buildx build -f Dockerfile.wasm --output type=local,dest=./wasm-out .\n  cp wasm-out/homun-ql.wasm _site/';
       output.classList.add('text-err');
       return;
     }

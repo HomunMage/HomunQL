@@ -5,17 +5,17 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .error import LatticeQLError
+from .error import HomunQLError
 from .schema import Schema, load_schema
 
 
 def _build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="lqlc",
-        description="Compile a LatticeQL query to PostgreSQL SQL.",
+        description="Compile a HomunQL query to PostgreSQL SQL.",
     )
     p.add_argument(
-        "lql_file", nargs="?", metavar="FILE", help="LatticeQL source file (default: stdin)"
+        "lql_file", nargs="?", metavar="FILE", help="HomunQL source file (default: stdin)"
     )
 
     schema_group = p.add_mutually_exclusive_group(required=True)
@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
             schema: Schema = load_schema(args.schema)
         else:
             schema = load_schema(args.schema_json)
-    except LatticeQLError as exc:
+    except HomunQLError as exc:
         print(f"lqlc: schema error: {exc}", file=sys.stderr)
         return 1
 
@@ -54,7 +54,7 @@ def main(argv: list[str] | None = None) -> int:
         from . import compile as lql_compile
 
         compiled = lql_compile(lql, schema)
-    except LatticeQLError as exc:
+    except HomunQLError as exc:
         print(f"lqlc: {exc}", file=sys.stderr)
         return 1
 

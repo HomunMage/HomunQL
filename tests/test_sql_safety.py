@@ -2,7 +2,7 @@
 
 import json
 
-from lattice_ql import compile
+from homun_ql import compile
 
 SCHEMA = {
     "Tasks": {

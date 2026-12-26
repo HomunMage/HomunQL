@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from lattice_ql import compile
-from lattice_ql.error import LatticeQLError
+from homun_ql import compile
+from homun_ql.error import HomunQLError
 
 
 def _col(cid: str, kind: str = "text") -> dict:
@@ -95,14 +95,14 @@ def test_filter_on_table_name():
 
 def test_conflicting_types_are_refused():
     schema = {"a": {"columns": {"n": _col("a-n", "int")}}, "b": {"columns": {"n": _col("b-n")}}}
-    with pytest.raises(LatticeQLError, match="different types"):
+    with pytest.raises(HomunQLError, match="different types"):
         compile('table() | filter((r)->{r.n == "1"})', schema)
     # The same tables are fine while the query does not read the column.
     compile("table() | aggregate(count())", schema)
 
 
 def test_a_column_no_selected_table_has_is_refused():
-    with pytest.raises(LatticeQLError, match="not found"):
+    with pytest.raises(HomunQLError, match="not found"):
         compile('table() | filter((r)->{r.nope == "1"})', SCHEMA)
 
 
@@ -118,7 +118,7 @@ def test_no_matching_table_is_an_empty_result():
     'table((t)->{t.name > "a"})',
 ])
 def test_bad_selectors_are_refused(query):
-    with pytest.raises(LatticeQLError):
+    with pytest.raises(HomunQLError):
         compile(query, SCHEMA)
 
 

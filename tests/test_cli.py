@@ -1,4 +1,4 @@
-"""Tests for lattice_ql.cli.main() — covers success, error, and stdin paths."""
+"""Tests for homun_ql.cli.main() — covers success, error, and stdin paths."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from lattice_ql.cli import main
+from homun_ql.cli import main
 
 EXAMPLES_DIR = Path(__file__).parent.parent / "_site" / "examples"
 SCHEMA_PATH = EXAMPLES_DIR / "_schema.json"
@@ -132,7 +132,7 @@ def test_subprocess_file_and_schema_file(tmp_path: Path) -> None:
     lql_file.write_text('table("Tasks") | aggregate(count())\n')
 
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", str(lql_file), "--schema", str(SCHEMA_PATH)],
+        [sys.executable, "-m", "homun_ql", str(lql_file), "--schema", str(SCHEMA_PATH)],
         capture_output=True,
         text=True,
     )
@@ -145,7 +145,7 @@ def test_subprocess_file_and_schema_file(tmp_path: Path) -> None:
 
 def test_subprocess_stdin_and_schema_json() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", "--schema-json", SCHEMA_JSON],
+        [sys.executable, "-m", "homun_ql", "--schema-json", SCHEMA_JSON],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -156,7 +156,7 @@ def test_subprocess_stdin_and_schema_json() -> None:
 
 def test_subprocess_no_schema_arg_exits_nonzero() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql"],
+        [sys.executable, "-m", "homun_ql"],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -166,7 +166,7 @@ def test_subprocess_no_schema_arg_exits_nonzero() -> None:
 
 def test_subprocess_bad_schema_file_exits_1() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", "--schema", "/no/such/file.json"],
+        [sys.executable, "-m", "homun_ql", "--schema", "/no/such/file.json"],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -177,7 +177,7 @@ def test_subprocess_bad_schema_file_exits_1() -> None:
 
 def test_subprocess_missing_lql_file_exits_1(tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", "/no/such/query.lql", "--schema", str(SCHEMA_PATH)],
+        [sys.executable, "-m", "homun_ql", "/no/such/query.lql", "--schema", str(SCHEMA_PATH)],
         capture_output=True,
         text=True,
     )

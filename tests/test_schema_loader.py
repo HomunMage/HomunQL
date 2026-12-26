@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from lattice_ql.error import SchemaError
-from lattice_ql.schema import Schema, load_schema
+from homun_ql.error import SchemaError
+from homun_ql.schema import Schema, load_schema
 
 EXAMPLES_DIR = Path(__file__).parent.parent / "_site" / "examples"
 SCHEMA_PATH = EXAMPLES_DIR / "_schema.json"
@@ -61,7 +61,7 @@ def test_cli_schema_file(tmp_path: Path) -> None:
     lql_file.write_text('table("Tasks") | aggregate(count())\n')
 
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", str(lql_file), "--schema", str(SCHEMA_PATH)],
+        [sys.executable, "-m", "homun_ql", str(lql_file), "--schema", str(SCHEMA_PATH)],
         capture_output=True,
         text=True,
     )
@@ -80,7 +80,7 @@ def test_cli_schema_json(tmp_path: Path) -> None:
         [
             sys.executable,
             "-m",
-            "lattice_ql",
+            "homun_ql",
             str(lql_file),
             "--schema-json",
             SCHEMA_PATH.read_text(),
@@ -94,7 +94,7 @@ def test_cli_schema_json(tmp_path: Path) -> None:
 
 def test_cli_stdin(tmp_path: Path) -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", "--schema", str(SCHEMA_PATH)],
+        [sys.executable, "-m", "homun_ql", "--schema", str(SCHEMA_PATH)],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -105,7 +105,7 @@ def test_cli_stdin(tmp_path: Path) -> None:
 
 def test_cli_missing_schema_arg() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql"],
+        [sys.executable, "-m", "homun_ql"],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -115,7 +115,7 @@ def test_cli_missing_schema_arg() -> None:
 
 def test_cli_bad_schema_file() -> None:
     result = subprocess.run(
-        [sys.executable, "-m", "lattice_ql", "--schema", "/nonexistent/schema.json"],
+        [sys.executable, "-m", "homun_ql", "--schema", "/nonexistent/schema.json"],
         input='table("Tasks") | aggregate(count())\n',
         capture_output=True,
         text=True,
@@ -125,7 +125,7 @@ def test_cli_bad_schema_file() -> None:
 
 
 def test_deprecated_kinds_name_their_replacement():
-    from lattice_ql.schema import ColumnKind, deprecated_replacement
+    from homun_ql.schema import ColumnKind, deprecated_replacement
 
     for kind in (ColumnKind.select, ColumnKind.url):
         assert deprecated_replacement(kind) == "text"

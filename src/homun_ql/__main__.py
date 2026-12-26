@@ -1,4 +1,4 @@
-"""Entry point for  python -m lattice_ql."""
+"""Entry point for  python -m homun_ql."""
 
 import sys
 

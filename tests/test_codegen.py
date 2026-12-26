@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from lattice_ql.ast import (
+from homun_ql.ast import (
     AggExpr,
     AggregateStage,
     BinOp,
@@ -29,9 +29,9 @@ from lattice_ql.ast import (
     UnaryOp,
     WithColumnStage,
 )
-from lattice_ql.codegen import Codegen
-from lattice_ql.error import CodegenError
-from lattice_ql.schema import Schema
+from homun_ql.codegen import Codegen
+from homun_ql.error import CodegenError
+from homun_ql.schema import Schema
 
 _SCHEMA = Schema.from_dict(
     {
@@ -93,7 +93,7 @@ def test_codegen_inlines_the_table_name_from_the_query():
 
 
 def test_compile_binds_only_the_workspace_placeholder():
-    from lattice_ql import compile
+    from homun_ql import compile
 
     compiled = compile('table("Deals") | aggregate(count())', _SCHEMA)
     assert compiled.params == {}

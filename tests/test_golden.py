@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-import lattice_ql
+import homun_ql
 
 EXAMPLES_DIR = Path(__file__).parent.parent / "_site" / "examples"
 SCHEMA_PATH = EXAMPLES_DIR / "_schema.json"
@@ -36,7 +36,7 @@ def test_golden(lql_path: Path) -> None:
     sql_path = lql_path.with_suffix(".sql")
     schema = _schema()
 
-    actual = lattice_ql.compile(lql, schema).sql
+    actual = homun_ql.compile(lql, schema).sql
 
     if os.environ.get("LQLC_REGEN"):
         sql_path.write_text(actual)

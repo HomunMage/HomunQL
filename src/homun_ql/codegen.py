@@ -389,7 +389,7 @@ class Codegen:
         if isinstance(expr.right, FuncCall) and expr.right.name == "bucket":
             unit = str(expr.right.args[0].value)  # type: ignore[union-attr]
             inner = self._expr_sql(expr.left)
-            # LatticeCast stores JSONB temporal cells as UTC epoch milliseconds,
+            # HomunCast stores JSONB temporal cells as UTC epoch milliseconds,
             # not ISO timestamp strings. Convert milliseconds to a timestamptz
             # before choosing a UTC calendar bucket.
             return (

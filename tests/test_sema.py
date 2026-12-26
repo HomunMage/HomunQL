@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from lattice_ql.ast import (
+from homun_ql.ast import (
     AggExpr,
     AggregateStage,
     BinOp,
@@ -23,9 +23,9 @@ from lattice_ql.ast import (
     UnaryOp,
     WithColumnStage,
 )
-from lattice_ql.error import SemaError
-from lattice_ql.schema import Schema
-from lattice_ql.sema import Sema
+from homun_ql.error import SemaError
+from homun_ql.schema import Schema
+from homun_ql.sema import Sema
 
 SCHEMA_DICT = {
     "Tasks": {
